@@ -54,7 +54,7 @@
         </button>
         <button class="exercise-card" data-exercise="kneeExtension">
           <span class="exercise-number">02</span>
-          <span class="exercise-copy"><strong>Knee Extension</strong><small>Extension control</small></span>
+          <span class="exercise-copy"><strong>Sitting Knee Extension</strong><small>Extension control</small></span>
           <span class="exercise-state idle" data-status="kneeExtension">Not started</span>
         </button>
         <button class="exercise-card" data-exercise="sitToStand">
@@ -81,19 +81,19 @@
       <svg class="leg-view" viewBox="0 0 360 430" role="img" aria-label="Animated two-segment leg">
         <defs>
           <linearGradient id="limbGradient" gradientUnits="userSpaceOnUse" x1="60" x2="300">
-            <stop offset="0" stop-color="#42d6c4"/>
-            <stop offset="1" stop-color="#65a8ff"/>
+            <stop offset="0" stop-color="#0b8578"/>
+            <stop offset="1" stop-color="#1d64c2"/>
           </linearGradient>
         </defs>
-        <line x1="90" y1="45" x2="180" y2="225" class="limb thigh"/>
-        <line id="shank" x1="180" y1="225" x2="180" y2="405" class="limb shank"/>
-        <circle cx="90" cy="45" r="15" class="joint"/>
-        <circle cx="180" cy="225" r="18" class="joint knee"/>
-        <circle id="ankle" cx="180" cy="405" r="14" class="joint"/>
-        <text x="50" y="30" class="svg-label">HIP</text>
-        <text x="195" y="220" class="svg-label">KNEE</text>
-        <text id="ankleLabel" x="195" y="410" class="svg-label">ANKLE</text>
-        <path d="M180 285 A60 60 0 0 1 225 265" class="angle-arc"/>
+        <line id="thigh" x1="105" y1="125" x2="105" y2="245" class="limb thigh"/>
+        <line id="shank" x1="105" y1="245" x2="105" y2="365" class="limb shank"/>
+        <circle cx="105" cy="125" r="15" class="joint"/>
+        <circle id="knee" cx="105" cy="245" r="18" class="joint knee"/>
+        <circle id="ankle" cx="105" cy="365" r="14" class="joint"/>
+        <text x="69" y="132" class="svg-label">HIP</text>
+        <text id="kneeLabel" x="121" y="240" class="svg-label">KNEE</text>
+        <text id="ankleLabel" x="121" y="371" class="svg-label">ANKLE</text>
+        <path id="angleArc" d="M105 305 A60 60 0 0 1 150 285" class="angle-arc"/>
       </svg>
       <div class="sensor-row">
         <div><span>IMU 1 · thigh</span><strong id="thighValue">0.0°</strong></div>
@@ -165,7 +165,6 @@
     <input type="hidden" name="timestamp_ms">
     <input type="hidden" name="sequence">
     <input type="hidden" name="exercise_key">
-    <input type="hidden" name="exercise_name">
     <input type="hidden" name="exercise_status">
     <input type="hidden" name="calibrated">
     <input type="hidden" name="thigh_angle">

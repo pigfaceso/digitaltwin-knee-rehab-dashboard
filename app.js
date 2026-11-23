@@ -10,9 +10,13 @@ const targetLabel = $('#targetLabel');
 const rangeBadge = $('#rangeBadge');
 const thighValue = $('#thighValue');
 const shankValue = $('#shankValue');
+const thigh = $('#thigh');
 const shank = $('#shank');
+const knee = $('#knee');
 const ankle = $('#ankle');
+const kneeLabel = $('#kneeLabel');
 const ankleLabel = $('#ankleLabel');
+const angleArc = $('#angleArc');
 const chart = $('#angleChart');
 const ctx = chart.getContext('2d');
 const startButton = $('#startButton');
@@ -73,6 +77,12 @@ const state = {
 
 function currentExercise() { return exercises[state.selected]; }
 function currentExerciseState() { return exerciseState[state.selected]; }
+
+const wave = cycle => (1 - Math.cos(cycle * Math.PI * 2)) / 2;
+const sweep = (exercise, movement) => exercise.direction === 'flexion'
+  ? exercise.minAngle + (exercise.maxAngle - exercise.minAngle) * movement
+  : exercise.maxAngle - (exercise.maxAngle - exercise.minAngle) * movement;
+const appendHistory = value => { state.history.push(value); state.history.shift(); };
 
 function statusText(status) {
   return {
@@ -155,8 +165,8 @@ function drawChart() {
 
   ctx.clearRect(0, 0, width, height);
   ctx.font = `${Math.max(11, width / 80)}px system-ui`;
-  ctx.fillStyle = '#7896aa';
-  ctx.strokeStyle = 'rgba(117, 175, 204, .16)';
+  ctx.fillStyle = '#52697b';
+  ctx.strokeStyle = 'rgba(20, 60, 90, .14)';
   ctx.lineWidth = 1;
   [0, 20, 40, 60, 80, 100, 120].forEach(value => {
     ctx.beginPath();
@@ -167,7 +177,7 @@ function drawChart() {
   });
 
   ctx.setLineDash([8, 8]);
-  ctx.strokeStyle = 'rgba(255, 201, 107, .6)';
+  ctx.strokeStyle = 'rgba(154, 91, 0, .55)';
   [exercise.readyThreshold, exercise.target].forEach(value => {
     ctx.beginPath();
     ctx.moveTo(pad.left, y(value));
@@ -177,8 +187,8 @@ function drawChart() {
   ctx.setLineDash([]);
 
   const gradient = ctx.createLinearGradient(pad.left, 0, width - pad.right, 0);
-  gradient.addColorStop(0, '#42d6c4');
-  gradient.addColorStop(1, '#65a8ff');
+  gradient.addColorStop(0, '#0b8578');
+  gradient.addColorStop(1, '#1d64c2');
   ctx.strokeStyle = gradient;
   ctx.lineWidth = Math.max(2, width / 350);
   ctx.beginPath();
@@ -187,25 +197,38 @@ function drawChart() {
     index === 0 ? ctx.moveTo(x, y(value)) : ctx.lineTo(x, y(value));
   });
   ctx.stroke();
-  ctx.fillStyle = '#7896aa';
+  ctx.fillStyle = '#52697b';
   ctx.textAlign = 'center';
   ctx.fillText(`${exercise.name} · last 12 seconds`, pad.left + plotW / 2, height - 8);
   ctx.textAlign = 'left';
 }
 
-function updateLeg(angle) {
-  const radians = angle * Math.PI / 180;
-  const kneeX = 180;
-  const kneeY = 225;
-  const length = 180;
-  const ankleX = kneeX + Math.sin(radians) * length;
-  const ankleY = kneeY + Math.cos(radians) * length;
+const HIP = { x: 105, y: 125 };
+const SEGMENT = 120;
+
+function updateLeg() {
+  const thighRad = state.thighAngle * Math.PI / 180;
+  const shankRad = (state.thighAngle + state.angle) * Math.PI / 180;
+  const kneeX = HIP.x + Math.sin(thighRad) * SEGMENT;
+  const kneeY = HIP.y + Math.cos(thighRad) * SEGMENT;
+  const ankleX = kneeX + Math.sin(shankRad) * SEGMENT;
+  const ankleY = kneeY + Math.cos(shankRad) * SEGMENT;
+
+  thigh.setAttribute('x2', kneeX.toFixed(1));
+  thigh.setAttribute('y2', kneeY.toFixed(1));
+  knee.setAttribute('cx', kneeX.toFixed(1));
+  knee.setAttribute('cy', kneeY.toFixed(1));
+  shank.setAttribute('x1', kneeX.toFixed(1));
+  shank.setAttribute('y1', kneeY.toFixed(1));
   shank.setAttribute('x2', ankleX.toFixed(1));
   shank.setAttribute('y2', ankleY.toFixed(1));
   ankle.setAttribute('cx', ankleX.toFixed(1));
   ankle.setAttribute('cy', ankleY.toFixed(1));
-  ankleLabel.setAttribute('x', Math.min(310, ankleX + 16).toFixed(1));
-  ankleLabel.setAttribute('y', Math.min(420, ankleY + 5).toFixed(1));
+  kneeLabel.setAttribute('x', (kneeX + 16).toFixed(1));
+  kneeLabel.setAttribute('y', (kneeY - 5).toFixed(1));
+  ankleLabel.setAttribute('x', (ankleX + 16).toFixed(1));
+  ankleLabel.setAttribute('y', (ankleY + 6).toFixed(1));
+  angleArc.setAttribute('transform', `translate(${(kneeX - HIP.x).toFixed(1)} ${(kneeY - (HIP.y + SEGMENT)).toFixed(1)})`);
 }
 
 function targetReached(angle, exercise) {
@@ -245,14 +268,12 @@ function progressPercent(angle, exercise) {
 }
 
 function buildPayload() {
-  const exercise = currentExercise();
   const item = currentExerciseState();
   const shankAngle = state.thighAngle + state.angle;
   return {
     timestamp_ms: Date.now(),
     sequence: state.sequence,
     exercise_key: state.selected,
-    exercise_name: exercise.name,
     exercise_status: statusText(item.status),
     calibrated: true,
     thigh_angle: Number(state.thighAngle.toFixed(1)),
@@ -287,7 +308,7 @@ function updateDisplay() {
   targetValue.textContent = exercise.target;
   thighValue.textContent = `${state.thighAngle.toFixed(1)}°`;
   shankValue.textContent = `${shankAngle.toFixed(1)}°`;
-  updateLeg(angle);
+  updateLeg();
 
   const atTarget = targetReached(angle, exercise);
   const atReady = returnedToReady(angle, exercise);
@@ -314,18 +335,14 @@ function tick(now) {
   const exercise = currentExercise();
   if (state.running && autoToggle.checked) {
     const elapsed = (now - state.startTime) / 1000;
-    const cycle = (elapsed % exercise.duration) / exercise.duration;
-    const movement = (1 - Math.cos(cycle * Math.PI * 2)) / 2;
-    state.angle = exercise.direction === 'flexion'
-      ? exercise.minAngle + (exercise.maxAngle - exercise.minAngle) * movement
-      : exercise.maxAngle - (exercise.maxAngle - exercise.minAngle) * movement;
+    const movement = wave((elapsed % exercise.duration) / exercise.duration);
+    state.angle = sweep(exercise, movement);
     state.thighAngle = exercise.thighBase + exercise.thighAmplitude * movement;
   }
 
   if (state.running && now - state.lastSample > 100) {
     processAngle(state.angle);
-    state.history.push(state.angle);
-    state.history.shift();
+    appendHistory(state.angle);
     state.sequence += 1;
     state.lastSample = now;
     drawChart();
@@ -377,8 +394,7 @@ manualAngle.addEventListener('input', event => {
   const item = currentExerciseState();
   if (item.status === 'ready' || item.status === 'paused') item.status = 'progress';
   processAngle(state.angle);
-  state.history.push(state.angle);
-  state.history.shift();
+  appendHistory(state.angle);
   state.sequence += 1;
   persistSample();
   updateDisplay();
@@ -417,13 +433,7 @@ function configurePresentationSnapshot() {
   state.sequence = 24;
   item.reachedTarget = true;
   item.status = 'target';
-  state.history = Array.from({ length: 120 }, (_, index) => {
-    const cycle = (index % 60) / 60;
-    const movement = (1 - Math.cos(cycle * Math.PI * 2)) / 2;
-    return exercise.direction === 'flexion'
-      ? exercise.minAngle + (exercise.maxAngle - exercise.minAngle) * movement
-      : exercise.maxAngle - (exercise.maxAngle - exercise.minAngle) * movement;
-  });
+  state.history = Array.from({ length: 120 }, (_, index) => sweep(exercise, wave((index % 60) / 60)));
   updateExerciseCards();
   updateDisplay();
   drawChart();

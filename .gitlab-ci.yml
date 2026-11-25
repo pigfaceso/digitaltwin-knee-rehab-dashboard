@@ -7,6 +7,9 @@ create-pages:
   publish: public
   script:
     - echo "Deploy public"
+  artifacts:
+    path:
+      - public/
   pages: true
   rules:
     # This ensures that only pushes to the default branch will trigger

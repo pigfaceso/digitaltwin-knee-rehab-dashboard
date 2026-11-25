@@ -39,6 +39,7 @@ data/*.db-*
 build/
 dist/
 site/
+public/
 
 # Editors and operating systems
 .vscode/

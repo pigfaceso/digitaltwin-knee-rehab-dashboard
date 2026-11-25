@@ -31,8 +31,8 @@ const sequenceValue = $('#sequenceValue');
 const startThreshold = $('#startThreshold');
 const movementThreshold = $('#movementThreshold');
 const programmeProgress = $('#programmeProgress');
-const sampleForm = $('#sampleForm');
 const storageStatus = $('#storageStatus');
+const clearButton = $('#clearButton');
 
 const exercises = {
   heelSlide: {
@@ -134,16 +134,10 @@ function selectExercise(key) {
   movementThreshold.textContent = exercise.direction === 'flexion'
     ? `Flexion target: ≥ ${exercise.target}°`
     : `Extension target: ≤ ${exercise.target}°`;
-  storageStatus.setAttribute('hx-get', `/fragments/storage-status?exercise=${encodeURIComponent(key)}`);
   updateExerciseCards();
   updateDisplay();
   drawChart();
-  if (window.htmx) {
-    htmx.ajax('GET', `/fragments/storage-status?exercise=${encodeURIComponent(key)}`, {
-      target: '#storageStatus',
-      swap: 'innerHTML'
-    });
-  }
+  renderStorageStatus();
 }
 
 function resizeCanvas() {
@@ -283,14 +277,44 @@ function buildPayload() {
   };
 }
 
+const STORAGE_KEY = 'knee-demo-samples';
+const MAX_SAMPLES = 1000;
+
+function loadSamples() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  } catch {
+    return [];
+  }
+}
+
+function saveSamples(samples) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(samples));
+  } catch {
+    // shortcut: storage unavailable/full (private mode); drop the write
+  }
+}
+
+function renderStorageStatus() {
+  const samples = loadSamples();
+  const last = samples[samples.length - 1];
+  const mine = samples.filter(sample => sample.exercise_key === state.selected);
+  storageStatus.innerHTML = `
+    <div class="storage-grid">
+      <div class="storage-item"><span>Total samples</span><strong>${samples.length}</strong></div>
+      <div class="storage-item"><span>${currentExercise().name}</span><strong>${mine.length}</strong></div>
+      <div class="storage-item"><span>Last angle</span><strong>${last ? `${last.knee_angle.toFixed(1)}°` : '—'}</strong></div>
+      <div class="storage-item"><span>Stored repetitions</span><strong>${last ? last.repetitions : 0}</strong></div>
+    </div>
+    <p class="storage-meta">Browser storage · ${last ? last.stored_at : 'No samples stored'}</p>`;
+}
+
 function persistSample() {
-  if (!window.htmx || !sampleForm) return;
-  const payload = buildPayload();
-  Object.entries(payload).forEach(([key, value]) => {
-    const input = sampleForm.elements.namedItem(key);
-    if (input) input.value = String(value);
-  });
-  htmx.trigger(sampleForm, 'submit');
+  const samples = loadSamples();
+  samples.push({ ...buildPayload(), stored_at: new Date().toISOString() });
+  saveSamples(samples.slice(-MAX_SAMPLES));
+  renderStorageStatus();
 }
 
 function updateDisplay() {
@@ -386,6 +410,12 @@ resetButton.addEventListener('click', () => {
   startButton.textContent = 'Start';
   updateExerciseCards();
   drawChart();
+});
+
+clearButton.addEventListener('click', () => {
+  if (!window.confirm('Clear all stored demonstration samples?')) return;
+  saveSamples([]);
+  renderStorageStatus();
 });
 
 manualAngle.addEventListener('input', event => {

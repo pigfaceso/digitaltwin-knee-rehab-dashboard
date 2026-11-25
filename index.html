@@ -5,9 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Knee Rehabilitation Digital Twin Demo</title>
   <link rel="stylesheet" href="styles.css">
-  <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js"
-          integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg"
-          crossorigin="anonymous"></script>
 </head>
 <body>
   <header class="topbar">
@@ -138,40 +135,12 @@
         <span id="sequenceValue" class="badge code-badge">seq 0</span>
       </div>
       <pre id="telemetryJson"></pre>
-      <div id="storageStatus"
-           class="storage-status"
-           hx-get="/fragments/storage-status?exercise=heelSlide"
-           hx-trigger="load, every 2s"
-           hx-swap="innerHTML">
-        <p class="storage-offline">Waiting for SQLite backend…</p>
+      <div id="storageStatus" class="storage-status">
+        <p class="storage-offline">No samples stored yet</p>
       </div>
-      <button class="storage-clear"
-              hx-delete="/api/samples"
-              hx-target="#storageStatus"
-              hx-swap="innerHTML"
-              hx-confirm="Clear all stored demonstration samples?">
-        Clear stored data
-      </button>
+      <button id="clearButton" class="storage-clear">Clear stored data</button>
     </section>
   </main>
-
-  <form id="sampleForm"
-        class="hidden-form"
-        hx-post="/api/samples"
-        hx-trigger="submit"
-        hx-target="#storageStatus"
-        hx-swap="innerHTML"
-        hx-sync="this:drop">
-    <input type="hidden" name="timestamp_ms">
-    <input type="hidden" name="sequence">
-    <input type="hidden" name="exercise_key">
-    <input type="hidden" name="exercise_status">
-    <input type="hidden" name="calibrated">
-    <input type="hidden" name="thigh_angle">
-    <input type="hidden" name="shank_angle">
-    <input type="hidden" name="knee_angle">
-    <input type="hidden" name="repetitions">
-  </form>
 
   <footer>This engineering demonstration is not a diagnostic or clinical decision-making tool.</footer>
   <script src="app.js"></script>

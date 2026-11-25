@@ -1,10 +1,13 @@
 # The Docker image that will be used to build your app
 image: alpine:latest
-pages:
+
+create-pages:
+  stage: deploy
   # The folder that contains the files to be exposed at the Page URL
   publish: public
   script:
     - echo "Deploy public"
+  pages: true
   rules:
     # This ensures that only pushes to the default branch will trigger
     # a pages deploy

@@ -8,7 +8,7 @@ create-pages:
   script:
     - echo "Deploy public"
   artifacts:
-    path:
+    paths:
       - public/
   pages: true
   rules:

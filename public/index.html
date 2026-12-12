@@ -11,9 +11,12 @@
     <div>
       <p class="eyebrow">SMART HEALTHCARE PROTOTYPE</p>
       <h1>Knee Rehabilitation Digital Twin</h1>
-      <p class="subtitle">Four rehabilitation exercises, two simulated IMUs, one synchronized 2D leg model.</p>
+      <p class="subtitle">Four rehabilitation exercises, two IMUs (live from the KidBright boards, or simulated), one synchronized 2D leg model.</p>
     </div>
-    <div class="connection"><span class="status-dot"></span> Live simulation</div>
+    <div class="connection">
+      <span id="statusDot" class="status-dot offline"></span> <span id="connectionText">Simulation · no device</span>
+      <span id="stageBadge" class="stage-badge" data-stage="1">Stage 1 · Protection & Mobility</span>
+    </div>
   </header>
 
   <main class="dashboard">
@@ -75,22 +78,27 @@
         </div>
         <span id="rangeBadge" class="badge">Neutral range</span>
       </div>
-      <svg class="leg-view" viewBox="0 0 360 430" role="img" aria-label="Animated two-segment leg">
+      <svg class="leg-view" viewBox="0 0 360 430" role="img" aria-label="Animated leg posed for the selected exercise">
         <defs>
           <linearGradient id="limbGradient" gradientUnits="userSpaceOnUse" x1="60" x2="300">
             <stop offset="0" stop-color="#0b8578"/>
             <stop offset="1" stop-color="#1d64c2"/>
           </linearGradient>
         </defs>
-        <line id="thigh" x1="105" y1="125" x2="105" y2="245" class="limb thigh"/>
-        <line id="shank" x1="105" y1="245" x2="105" y2="365" class="limb shank"/>
-        <circle cx="105" cy="125" r="15" class="joint"/>
-        <circle id="knee" cx="105" cy="245" r="18" class="joint knee"/>
-        <circle id="ankle" cx="105" cy="365" r="14" class="joint"/>
-        <text x="69" y="132" class="svg-label">HIP</text>
-        <text id="kneeLabel" x="121" y="240" class="svg-label">KNEE</text>
-        <text id="ankleLabel" x="121" y="371" class="svg-label">ANKLE</text>
-        <path id="angleArc" d="M105 305 A60 60 0 0 1 150 285" class="angle-arc"/>
+        <text id="poseLabel" x="180" y="24" class="pose-label">Lying on back</text>
+        <g id="poseProps"></g>
+        <line id="torso" class="torso"/>
+        <circle id="head" r="18" class="head"/>
+        <line id="foot" class="foot"/>
+        <line id="thigh" class="limb thigh"/>
+        <line id="shank" class="limb shank"/>
+        <line id="kneeRef" class="knee-ref"/>
+        <path id="angleArc" class="angle-arc"/>
+        <circle id="hip" r="15" class="joint"/>
+        <circle id="knee" r="18" class="joint knee"/>
+        <circle id="ankle" r="13" class="joint"/>
+        <text id="kneeLabel" class="svg-label">KNEE</text>
+        <text id="arcLabel" class="arc-label">0°</text>
       </svg>
       <div class="sensor-row">
         <div><span>IMU 1 · thigh</span><strong id="thighValue">0.0°</strong></div>
@@ -105,6 +113,7 @@
           <h2>Knee-angle history</h2>
         </div>
         <span class="legend"><i></i> Flexion angle</span>
+        <span class="legend ref"><i></i> Reference pattern</span>
       </div>
       <canvas id="angleChart" width="900" height="390" aria-label="Knee angle time-series chart"></canvas>
       <div class="thresholds"><span id="startThreshold">Start threshold: 20°</span><span id="movementThreshold">Target threshold: 80°</span></div>
@@ -118,12 +127,14 @@
       <div class="button-row">
         <button id="startButton" class="primary">Start</button>
         <button id="resetButton">Reset</button>
+        <button id="checkButton">Check exercise</button>
       </div>
       <label for="manualAngle">Manual knee angle <output id="manualOutput">0°</output></label>
       <input id="manualAngle" type="range" min="0" max="120" value="0">
       <label for="targetAngle">Target angle <output id="targetOutput">90°</output></label>
       <input id="targetAngle" type="range" min="45" max="120" value="90">
       <label class="toggle-row"><input id="autoToggle" type="checkbox" checked><span>Automatic movement</span></label>
+      <p id="analysisResult" class="analysis-result">No analysis yet</p>
     </section>
 
     <section class="panel telemetry-panel">
@@ -138,9 +149,41 @@
       <div id="storageStatus" class="storage-status">
         <p class="storage-offline">No samples stored yet</p>
       </div>
-      <button id="clearButton" class="storage-clear">Clear stored data</button>
+      <button id="clearButton" class="storage-clear">Clear data &amp; reset patient</button>
+    </section>
+
+    <section class="panel compare-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="label">Hardware result</p>
+          <h2>Last repetition vs ideal</h2>
+        </div>
+        <span class="legend"><i></i> Measured</span>
+        <span class="legend ref"><i></i> Ideal</span>
+      </div>
+      <canvas id="compareChart" width="900" height="390" aria-label="Measured repetition compared with the ideal curve"></canvas>
+      <p id="compareCaption" class="analysis-result">Finish a repetition on the device, or press Check exercise.</p>
+    </section>
+
+    <section class="panel patient-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="label">Patient</p>
+          <h2>Patient status</h2>
+        </div>
+        <span id="patientStage" class="badge">Stage 1</span>
+      </div>
+      <table class="patient-table">
+        <thead><tr><th>Exercise</th><th>Status</th><th>Reps</th><th>Best angle</th><th>Last check</th></tr></thead>
+        <tbody id="patientRows"></tbody>
+      </table>
+      <div id="stageCriteria" class="stage-criteria"></div>
+      <p class="label events-label">Notifications</p>
+      <ol id="eventList" class="event-list" aria-live="polite"></ol>
     </section>
   </main>
+
+  <div id="stageToast" class="stage-toast" hidden></div>
 
   <footer>This engineering demonstration is not a diagnostic or clinical decision-making tool.</footer>
   <script src="app.js"></script>

@@ -34,8 +34,10 @@ Starts the dashboard on port 8000 and a Mosquitto broker on port 1883.
   localStorage, not on the server.
 - **Live device mode:** the page polls `GET /api/samples` every 500 ms. When new
   rows arrive, the UI follows the device (exercise, angle, reps) and requests
-  `/api/analysis` after each finished rep. After 3 s without data it falls back
-  to simulation.
+  `/api/analysis` after each finished rep. Simulation and the Start button are
+  disabled while live. After 3 s without data it falls back to simulation.
+- **Notifications:** toasts, an event list, and browser notifications for
+  important events; plus a patient status table and treatment stage.
 - **Only MQTT writes to SQLite.** `public/mqtt.py` subscribes to `knee/sensors`,
   stores each valid sample, and publishes the knee angle back on
   `knee/sensors/knee_angle` for the thigh ESP32.
@@ -68,11 +70,18 @@ curl 'http://127.0.0.1:8000/api/samples?limit=10'
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/health` | Health check |
-| GET | `/api/samples?limit=50` | Latest samples, newest first (`limit` 1–1000) |
+| GET | `/api/samples?exercise=<key>&limit=100` | Latest samples as JSON, newest first (`exercise` optional, `limit` 1–1000, default 100) |
 | POST | `/api/samples` | Insert a sample (form-encoded, returns HTML fragment) |
 | DELETE | `/api/samples` | Clear all samples |
-| GET | `/api/analysis?exercise=<key>` | Score the last completed rep; 422 if under 8 samples |
+| GET | `/api/analysis?exercise=<key>&limit=400` | Score the last completed rep against an ideal curve; returns `angles` and a scaled `reference`. `limit` 8–1000. 422 if not enough samples |
 | GET | `/fragments/storage-status` | Storage status HTML fragment |
+
+Unknown exercise keys return 422. The UI only calls `GET /api/samples`.
+
+### Report snapshots
+
+`/?exercise=heelSlide&snapshot=target` renders a reproducible target-reached
+view; add `&store=1` to save one sample to localStorage after 300 ms.
 
 ## Configuration
 
@@ -97,7 +106,11 @@ tests/          Unit tests for the analysis
 ```
 
 The database has no migrations; delete `public/data/knee_demo.db` after a
-schema change.
+schema change. The file is tracked in git, so don't commit runtime changes to it.
+
+When adding or renaming an exercise, keep the keys in sync across `db.py`
+(`EXERCISES`), `api/analysis.py` (`REFERENCE`), `app.js`, `index.html`, and
+`hardware/thigh/thigh.ino` (`RULES`) in the parent repo.
 
 ## Tests
 
@@ -112,4 +125,4 @@ branch. Only the browser simulation works there; the API and MQTT do not.
 
 ## License
 
-GPL-3.0. See [LICENSE](LICENSE).
+MIT © 2026 pigfaceso. See [LICENSE](LICENSE).

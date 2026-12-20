@@ -117,12 +117,6 @@ When adding or renaming an exercise, keep the keys in sync across `db.py`
 ```sh
 uv run python -m unittest discover -s tests
 ```
-
-## Deployment
-
-`.gitlab-ci.yml` publishes `public/` as a static GitLab Page on the default
-branch. Only the browser simulation works there; the API and MQTT do not.
-
 ## License
 
 MIT © 2026 pigfaceso. See [LICENSE](LICENSE).
